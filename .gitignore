@@ -1,0 +1,6 @@
+# Ignorar dependências do Node
+node_modules/
+.env
+.DS_Store
+.vscode/
+dist/       
