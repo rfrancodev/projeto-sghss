@@ -1,0 +1,349 @@
+openapi: 3.0.0
+info:
+  title: Projeto SGHSS API
+  version: 1.0.0
+  description: API básica gerada automaticamente a partir das rotas existentes no projeto.
+servers:
+  - url: http://localhost:3000
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+
+    SignupRequest:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        role:
+          type: string
+        cpf:
+          type: string
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+
+    ProfissionalCreate:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        cpf:
+          type: string
+
+    PacienteCreate:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        cpf:
+          type: string
+        birth_date:
+          type: string
+          format: date
+        phone:
+          type: string
+        address:
+          type: string
+
+    ConsultaCreate:
+      type: object
+      properties:
+        paciente_id:
+          type: string
+        profissional_id:
+          type: string
+        scheduled_at:
+          type: string
+          format: date-time
+
+    PrescricaoCreate:
+      type: object
+      properties:
+        consulta_id:
+          type: string
+        text:
+          type: string
+
+paths:
+  /auth/signup:
+    post:
+      summary: Cria um usuário (signup)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignupRequest'
+      responses:
+        '201':
+          description: Usuário criado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+  /auth/login:
+    post:
+      summary: Login (retorna token JWT)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Autenticação bem-sucedida
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                  user:
+                    $ref: '#/components/schemas/User'
+
+  /profissionais:
+    post:
+      summary: Cria um profissional (admin required)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfissionalCreate'
+      responses:
+        '201':
+          description: Profissional criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+    get:
+      summary: Lista profissionais (autenticado)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Lista de profissionais
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+
+  /profissionais/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: Busca profissional por id
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Profissional encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+    put:
+      summary: Atualiza profissional
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfissionalCreate'
+      responses:
+        '200':
+          description: Profissional atualizado
+
+    delete:
+      summary: Remove profissional
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Profissional removido
+
+  /pacientes:
+    post:
+      summary: Cria paciente (público)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PacienteCreate'
+      responses:
+        '201':
+          description: Paciente criado
+
+    get:
+      summary: Lista pacientes (autenticado)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Lista de pacientes
+
+  /pacientes/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: Busca paciente por id
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Paciente encontrado
+
+    put:
+      summary: Atualiza paciente
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PacienteCreate'
+      responses:
+        '200':
+          description: Paciente atualizado
+
+    delete:
+      summary: Remove paciente
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Paciente removido
+
+  /consultas:
+    post:
+      summary: Cria consulta
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsultaCreate'
+      responses:
+        '201':
+          description: Consulta criada
+
+    get:
+      summary: Lista consultas
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Lista de consultas
+
+  /consultas/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: Busca consulta por id
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Consulta encontrada
+
+    delete:
+      summary: Cancela consulta
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Consulta cancelada
+
+  /prescricoes:
+    post:
+      summary: Cria prescrição
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PrescricaoCreate'
+      responses:
+        '201':
+          description: Prescrição criada
+
+  /prescricoes/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: Obtém prescrição por id
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Prescrição encontrada

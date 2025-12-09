@@ -1,7 +1,7 @@
 // src/controllers/profissionaisController.js
-const { User } = require("../models");
+const { User, Profissional } = require("../models");
 const bcrypt = require("bcryptjs");
-const { encryptCpf } = require("../utils/cryptoCpf");
+const { encryptCpf, decryptCpf } = require("../utils/cryptoCpf");
 
 module.exports = {
   // Criar profissional
@@ -20,7 +20,7 @@ module.exports = {
 
       const password_hash = await bcrypt.hash(password, 10);
 
-      const profissional = await User.create({
+      const profissionalUser = await User.create({
         name,
         email,
         password_hash,
@@ -28,14 +28,23 @@ module.exports = {
         cpf_encrypted: cpf ? encryptCpf(cpf) : null,
       });
 
-      res
-        .status(201)
-        .json({
-          id: profissional.id,
-          name: profissional.name,
-          email: profissional.email,
-          role: profissional.role,
-        });
+      // cria também o registro na tabela `profissionais` (perfil do profissional)
+      const specialty = req.body.specialty || "Clínica Geral";
+      const profissionalProfile = await Profissional.create({
+        user_id: profissionalUser.id,
+        specialty,
+      });
+
+      res.status(201).json({
+        id: profissionalUser.id,
+        name: profissionalUser.name,
+        email: profissionalUser.email,
+        role: profissionalUser.role,
+        profissional: {
+          id: profissionalProfile.id,
+          specialty: profissionalProfile.specialty,
+        },
+      });
     } catch (error) {
       console.error("Erro ao criar profissional:", error);
       res.status(500).json({ message: "Erro ao criar profissional" });
@@ -47,10 +56,24 @@ module.exports = {
     try {
       const profissionais = await User.findAll({
         where: { role: "profissional" },
-        attributes: ["id", "name", "email", "cpf", "role"],
+        attributes: ["id", "name", "email", "cpf_encrypted", "role"],
       });
 
-      res.status(200).json(profissionais);
+      const result = profissionais.map((p) => {
+        const cpf = p.cpf_encrypted
+          ? decryptCpf(p.cpf_encrypted).replace(/.(?=.{2})/g, "*")
+          : null;
+
+        return {
+          id: p.id,
+          name: p.name,
+          email: p.email,
+          cpf,
+          role: p.role,
+        };
+      });
+
+      res.status(200).json(result);
     } catch (error) {
       console.error("Erro ao listar profissionais:", error);
       res.status(500).json({ message: "Erro ao listar profissionais" });
@@ -68,7 +91,17 @@ module.exports = {
         return res.status(404).json({ message: "Profissional não encontrado" });
       }
 
-      res.json(profissional);
+      const cpf = profissional.cpf_encrypted
+        ? decryptCpf(profissional.cpf_encrypted).replace(/.(?=.{2})/g, "*")
+        : null;
+
+      res.json({
+        id: profissional.id,
+        name: profissional.name,
+        email: profissional.email,
+        cpf,
+        role: profissional.role,
+      });
     } catch (error) {
       console.error("Erro ao buscar profissional:", error);
       res.status(500).json({ message: "Erro ao buscar profissional" });
