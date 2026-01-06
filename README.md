@@ -1,21 +1,28 @@
 # Projeto SGHSS
 
-Breve documentação do backend do Projeto SGHSS (Express + Sequelize + SQLite).
+Documentação do backend do Projeto SGHSS (Express + Sequelize + SQLite).
 
 **Resumo:**
 - **Stack:** Node.js, Express, Sequelize, SQLite (por padrão), JWT para autenticação.
+
 - **Modelos principais:** `User`, `Paciente`, `Profissional`, `Consulta`, `Prescricao`, `AuditLog`.
+
 - **Autenticação:** JWT; roles (`admin`, `profissional`, `paciente`) controlam acesso às rotas.
+
 - **Criptografia:** senhas são armazenadas como `password_hash` (bcryptjs) e CPFs são criptografados (`cpf_encrypted`).
 
 **Arquitetura / Lógica principal**
 - A aplicação usa Sequelize com factories de modelos em `src/models/*.js` e inicializa todos em `src/models/index.js`.
+
 - O banco padrão é SQLite (`database.sqlite` na raiz do projeto) para facilitar desenvolvimento. Há comentários para alternar para Postgres via `src/config/db.js`.
+
 - Rotas estão em `src/routes/index.js`. A aplicação exporta o `app` em `src/app.js` e `src/server.js` faz o `sync()` do banco e inicia o servidor.
 
 **Variáveis de ambiente importantes**
 - `PORT` (opcional) - porta do servidor (padrão `3000`).
+
 - `JWT_SECRET` - segredo para assinar tokens JWT (requerido para rotas protegidas).
+
 - `JWT_EXPIRES_IN` (opcional) - tempo de expiração do token (ex.: `1d`).
 
 **Instalação (clonar + executar)**
@@ -52,6 +59,7 @@ npm run seed      # popula dados de exemplo
 
 ```bash
 npm run dev   # nodemon, para desenvolvimento
+
 npm start     # inicia o servidor
 ```
 
@@ -67,44 +75,64 @@ Todas as rotas estão definidas em `src/routes/index.js` — abaixo um resumo e 
 
 - AUTH
   - `POST /auth/signup` — cria um usuário. Body: `{ name, email, password, role?, cpf? }`.
+
     - `role` padrão: `paciente`. Para criar profissionais use `role: 'profissional'` ou use rota protegida `/profissionais`.
+
   - `POST /auth/login` — realiza login. Body: `{ email, password }`. Retorna `token` JWT.
 
 - PROFISSIONAIS
   - `POST /profissionais` — cria profissional (protegido, `admin` required). Body: `{ name, email, password, cpf? }`.
+
   - `GET /profissionais` — lista profissionais (protegido).
+
   - `GET /profissionais/:id` — busca profissional por id (protegido).
+
   - `PUT /profissionais/:id` — atualiza profissional (protegido, geralmente `admin`).
+
   - `DELETE /profissionais/:id` — remove profissional (protegido, `admin`).
 
 - PACIENTES
   - `POST /pacientes` — cria paciente (público). Body: `{ name, email, password, cpf?, birth_date?, phone?, address? }`.
+
   - `GET /pacientes` — lista pacientes (protegido).
+
   - `GET /pacientes/:id` — busca paciente por id (protegido).
+
   - `PUT /pacientes/:id` — atualiza paciente (protegido).
+
   - `DELETE /pacientes/:id` — remove paciente (protegido, `admin`).
 
 - CONSULTAS
   - `POST /consultas` — cria consulta (protegido).
+
   - `GET /consultas` — lista consultas (protegido).
+
   - `GET /consultas/:id` — busca consulta por id (protegido).
+
   - `DELETE /consultas/:id` — cancela consulta (protegido, `admin` ou `profissional`).
 
 - PRESCRIÇÕES
   - `POST /prescricoes` — cria prescrição (protegido, `profissional` ou `admin`).
+
   - `GET /prescricoes/:id` — obtém prescrição por id (protegido).
 
 Observações sobre proteção de rotas:
 - O middleware de autenticação (`src/middlewares/authMiddleware.js`) aceita um array de roles opcionais: `authMiddleware(['admin'])` restringe apenas a `admin`; `authMiddleware()` permite qualquer usuário autenticado.
 
-**Exemplos de uso (curl)**
+**Exemplos de uso**
 
 - Signup (criar usuário):
 
 ```bash
 curl -X POST http://localhost:3000/auth/signup \
   -H "Content-Type: application/json" \
-  -d '{"name":"João","email":"joao@example.com","password":"senha123","cpf":"12345678901"}'
+
+  -d '{
+      "name":"João",
+      "email":"joao@example.com",
+      "password":"senha123",
+      "cpf":"12345678901"
+      }'
 ```
 
 - Login e uso do token:
@@ -113,7 +141,11 @@ curl -X POST http://localhost:3000/auth/signup \
 # login
 curl -X POST http://localhost:3000/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"email":"joao@example.com","password":"senha123"}'
+
+  -d '{
+      "email":"joao@example.com",
+      "password":"senha123"
+      }'
 
 # copia o token retornado e usa nas requisições protegidas
 curl -X GET http://localhost:3000/profissionais \
@@ -132,22 +164,8 @@ Criei um arquivo `openapi.yaml` na raiz com uma especificação básica (OpenAPI
 
 Como visualizar:
 
-- Usando o Swagger Editor online: abra https://editor.swagger.io/ e cole o conteúdo de `openapi.yaml` ou arraste o arquivo para a interface.
+- Usando o Swagger Editor online: abra https://editor.swagger.io/ e cole o conteúdo do arquivo `openapi.yaml` ou arraste o arquivo para a interface.
 
-- Usando Docker (Swagger UI):
-
-```bash
-docker run --rm -p 8080:8080 -e SWAGGER_JSON=/foo/openapi.yaml -v "${PWD}/openapi.yaml:/foo/openapi.yaml" swaggerapi/swagger-ui
-# depois abra http://localhost:8080
-```
-
-- Ou abra o arquivo em `https://editor.swagger.io/` para inspeção rápida.
-
-O arquivo `openapi.yaml` é uma especificação inicial e pode ser enriquecida com descrições, exemplos e respostas de erro conforme necessário.
-
-**Onde ficar atento**
-- Ao mover para produção, troque SQLite por Postgres e configure variáveis de ambiente seguras.
-- Nunca comite `JWT_SECRET` ou `.env` com segredos no repositório.
 
 ----
 

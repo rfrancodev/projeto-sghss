@@ -10,7 +10,6 @@ const consultasCtrl = require('../controllers/consultasController');
 const prescricoesCtrl = require('../controllers/prescricoesController');
 const profissionaisCtrl = require('../controllers/profissionaisController');
 
-// const notificationsCtrl = require('../controllers/notificationsController');
 
 console.log({
   hasAuth: !!authCtrl,
@@ -25,7 +24,7 @@ const authMiddleware = require('../middlewares/authMiddleware');
 
 
 // ============================
-// AUTH
+// AUTHENTICATION
 // ============================
 router.post('/auth/signup', authCtrl.signup);
 router.post('/auth/login', authCtrl.login);
